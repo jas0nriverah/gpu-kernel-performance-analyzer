@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Native, single allocated GPU capture. See docs/gh200-validation.md.
+# Native, single allocated GPU capture. See docs/reproducibility.md.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PYTHON="${PYTHON:-python3}"

@@ -56,10 +56,6 @@ else
   "$PYTHON" -m pip install -e ".[dev]"
 fi
 
-BIN="$BUILD_DIR/gpu_benchmark"
-[ -f "$BIN" ] || BIN="$BUILD_DIR/Release/gpu_benchmark.exe"
-[ -f "$BIN" ] || BIN="$BUILD_DIR/gpu_benchmark.exe"
-
 echo "==> [3/7] Building CUDA harness"
 cmake -S benchmarks -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD_DIR" --config Release

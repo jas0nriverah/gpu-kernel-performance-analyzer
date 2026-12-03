@@ -132,21 +132,18 @@ Nsight Compute timings are not used for benchmark `runtime_ms` claims.
 
 ## Real-GPU limitation
 
-If `nvcc` and an NVIDIA GPU are unavailable, use the fixture demo in `docs/usage.md#cpu-fixture` for non-CUDA workflow validation only.
-Do not treat fixture outputs as real benchmark evidence.
-
-See `docs/usage.md#cpu-fixture` for demo workflows and `docs/results.md` for the H100 study and historical A100 comparison.
+Without CUDA, use the [CPU fixture](usage.md#cpu-fixture) to exercise the workflow with synthetic timings. For measured timings, see the [H100 study and historical A100 comparison](results.md#evidence).
 
 ## Repeat the expanded cross-GPU study
 
-Install the package first. The published H100 capture used architecture 90; use the matching architecture for your target GPU (the A100 is 80). Keep the source revision, optimization policy, configurations, and trial count consistent across machines.
+Install the package on a native Linux host with an idle NVIDIA GPU. On a multi-GPU host, set `GPU_UUID` to the allocated GPU's UUID or set `CUDA_VISIBLE_DEVICES` to that single device. The script detects its compute capability and uses it for the CUDA build. Keep the source revision, optimization policy, configurations, and trial count consistent across machines.
 
 ```bash
-PYTHON=python CUDA_ARCHITECTURES=90 OUT_DIR=outputs/h100 \
+PYTHON=python OUT_DIR=outputs/h100 \
   bash scripts/cross_validate_gpu.sh
 ```
 
-This builds in Release mode, captures tool versions/dependencies and GPU telemetry, runs the 24-scenario baseline, repeats the 74-scenario suite three times, executes 18 boundary checks, validates each artifact directory, and generates aggregate tables/charts. Run on an otherwise idle GPU; the script does not reserve the device or change clocks. It refuses an existing output directory. Separate captures for Nsight counters are described in the [published profiler notes](../results/h100-2026-09-22/profiler/README.md).
+The full run builds in Release mode, records tool versions and GPU telemetry, runs the 24-scenario baseline, repeats the 74-scenario suite three times, and executes 18 boundary checks. It validates each artifact directory and generates aggregate tables and charts. Set `MODE=smoke` to run only the boundary suite. Choose new or empty directories for `OUT_DIR` and `BUILD_DIR`. See the [published profiler notes](../results/h100-2026-09-22/profiler/README.md) for separate Nsight counter captures.
 
 The published capture was built explicitly with:
 
