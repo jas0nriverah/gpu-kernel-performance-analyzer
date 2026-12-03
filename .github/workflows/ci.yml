@@ -62,8 +62,10 @@ jobs:
         run: pip install -e ".[power]" -c requirements-research.txt
       - name: Rebuild figures and compare published calculation tables
         run: |
+          mv results/research-2026-10-20/data "$RUNNER_TEMP/published-tables"
           python scripts/plot_research_results.py
-          git diff --exit-code -- results/research-2026-10-20/data
+          python scripts/verify_research_artifacts.py --compare-tables \
+            "$RUNNER_TEMP/published-tables" results/research-2026-10-20/data
       - name: Reproduce the selected model and archived final predictions
         env:
           OMP_NUM_THREADS: "1"
