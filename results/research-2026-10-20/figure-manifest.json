@@ -1,6 +1,6 @@
 {
   "generator": "scripts/plot_research_results.py",
-  "generator_sha256": "c90c88f0362ffa2f09430d1f23dd4b0924293c0f59f5af2247ac626a6da391c6",
+  "generator_sha256": "388b51a53fffc44582b3a65842ce7e023d2accf7bf8a469bb0fb8b666378504a",
   "environment": {
     "python": "3.11.17",
     "matplotlib": "3.11.2",
@@ -123,52 +123,59 @@
   },
   "figures": {
     "01_capture_coverage": {
-      "caption": "Captured observations and retained steady rows, with development and external/prospective roles explicitly separated. Each capture contains 24 verified workload windows across three trials.",
+      "caption": "Captured observations and retained steady rows, with development and external/prospective roles explicitly separated. Each capture contains 24 verified workload windows across three trials. H100 and the first H200 session supplied development data. The H200 repeat tested a later session. GH200 and GB10 tested device transfer. Adjacent readings are correlated.",
       "files": {
-        "png": "fa762769433eddecea571292a8a61f09012e07bdf4427679c17016a094171b7e",
-        "svg": "54329835829b44c9b39b70e0f88bb5daa3689f5a3bbfaf84a9d846727840ed31"
+        "png": "cfca2728996715901f2785cf105f0df4f3bb351af9601098f6c3aa1db5e35dd7",
+        "svg": "71756a3de8e3c2799ce95bcc2d54ac5042e52b475acb302ac3e584409a6906f4"
       }
     },
     "02_matched_timing": {
-      "caption": "Runtime change = (GPU runtime / H100 runtime \u2212 1) \u00d7 100%. Each dot is one matched scenario's median across three trial pairs; lines span the three values. All 74 scenarios per GPU are shown. Each panel uses its own linear range; 0% is H100 parity.",
+      "caption": "Runtime change = (GPU runtime / H100 runtime \u2212 1) \u00d7 100%. Each dot is one matched scenario's median across three trial pairs; lines span the three values. All 74 scenarios per GPU are shown. Each panel uses its own linear range; 0% is H100 parity. Independent x-axis ranges. Trial ranges are not confidence intervals. Hosts, toolkits and capture dates differ.",
       "files": {
-        "png": "951ec107ecdcace7d48583274a8e473f4299d5daf4354dffa2b7a45050b32157",
-        "svg": "33318e3436aa52eccd24be5f4a77283c21ff7d8fbe30ce3de170c97361f4986b"
+        "png": "9725fbd98a551c38bf7ebfc1f209a53d4d239ce5bed20d79c6f6f44409b62555",
+        "svg": "7c1b739ef8b35c64e003d58b06811ecc195c5afa4ad456d6dd74c059bd16292a"
+      }
+    },
+    "00_gemm_energy": {
+      "caption": "Tiling reduced estimated energy per FP32 matrix multiply on all four GPUs. Bars show the mean of three sustained trials per kernel and device. Energy per launch divides steady sensor watts by sustained launches per second. GB10 reports GPU-only power.",
+      "files": {
+        "png": "c66138bced29b999fe99474af2a0c5a189070576d3c547b529a7494a18cd25d4",
+        "svg": "ae8d1700454adfa12d0321e070ab897dc938de9c9c5b82439f8cb0d5cdf05ebb"
       }
     },
     "03_power_energy_tradeoffs": {
-      "caption": "Each point represents a device/configuration; points and ranges are the median and full range of three trial summaries. Estimated joules per launch equal steady mean sensor watts divided by whole-window launch rate. Runtime includes host launch and synchronization overhead.",
+      "caption": "Each point represents a device/configuration; points and ranges are the median and full range of three trial summaries. Estimated joules per launch equal steady mean sensor watts divided by whole-window launch rate. Runtime includes host launch and synchronization overhead. Spark sensor measures GPU-only power; discrete-device captures use GPU-board telemetry. Neither is whole-system power. Ranges are not confidence intervals.",
       "files": {
-        "png": "e25e27af49259d96d04b94a72feefe5d1c0b834d8a6ea65bfc3aace9e57d7ed7",
-        "svg": "19d414f17c75f9530d4f5936569e99adcd9b2c7b0d3eb0f95c757189d7240489"
+        "png": "5cdd365d015fef95b5af5fa20ab0544e2ad5faf2deaa43690ac43d796fee2d4b",
+        "svg": "46d2810aedc48dfb799f6c66ac37d172f4d7a94e3c80f73c04874a5fb5ae0753"
       }
     },
     "04_model_selection": {
-      "caption": "Bars are unweighted mean fold RMSE; dots show every held-out fold. A workload mean wins the two-device objective. A forest wins the separate known-device objective. Both selections were frozen before their subsequent external/prospective tests.",
+      "caption": "Bars are unweighted mean fold RMSE; dots show every held-out fold. RF denotes random forest and GB denotes gradient boosting. A workload mean wins the two-device objective. A forest wins the separate known-device objective. Both selections were frozen before their subsequent external/prospective tests. These are development/selection scores, not final-test accuracy. Axes have separate ranges; whole-trial validation retains other trials from the same GPU.",
       "files": {
-        "png": "ee9797c0e06bfed59bcf6ecb789b5e0e8479c82fb5fcb5761a252d2d2feb23f1",
-        "svg": "18963beda45c7b099783759c5ad2e379cf80b5ee881e5e2d2459e4a2e89d09a2"
+        "png": "f9b09d86bc4cf619cb57fb72873d5d100d815505d935c3b9095c1075a9cebf9c",
+        "svg": "8e9d7d0b8c7c7487846801906a43d32915c0d76bd79a247437caecfb18d665bb"
       }
     },
     "05_prospective_h200": {
-      "caption": "A frozen forest evaluated once on a later H200 capture: calibration, a logarithmic-count residual histogram, and per-workload signed-error distributions. All 1,153 rows are retained, including 24 errors above 25 W. Box whiskers span the full observed minimum/maximum; boxes span quartiles.",
+      "caption": "A frozen forest evaluated once on a later H200 capture: calibration, a logarithmic-count residual histogram, and per-workload signed-error distributions. All 1,153 rows are retained, including 24 errors above 25 W. Box whiskers span the full observed minimum/maximum; boxes span quartiles. Independent collection session on a known GPU; not an unseen-device test. No clipping, residual trimming, target adaptation or model refit.",
       "files": {
-        "png": "b31e1a0f9f7a9dae2dc22f1388bdd583b9c8e47021b2325e99a9cf2832b63686",
-        "svg": "1a37fc1292124eb5ef600b0b176492de5a1f3357281fab024d619d86c1c3f7fa"
+        "png": "c6e3504c5bc2889ce945ea79f185b071306903dfcca654ba0390e82999714e7d",
+        "svg": "ed7a843bdc5c3a362809851aa578b7dd4045f77372e296fa43f60108d51e3f5a"
       }
     },
     "06_external_device_failure": {
-      "caption": "Final RMSE on GH200 and Spark with separate axis ranges. The historical fixed H100 linear reference is shown retrospectively, not promoted to a new winner. The known-device forest is challenged off device without refitting; its low within-device score does not transfer.",
+      "caption": "Final RMSE on GH200 and Spark with separate axis ranges. The historical fixed H100 linear reference is shown retrospectively, not promoted to a new winner. The known-device forest is challenged off device without refitting; its low within-device score does not transfer. Axes deliberately differ. Spark wattage is GPU-only, not whole-SoC/system or necessarily the same sensor scope as discrete boards. No post-test tuning.",
       "files": {
-        "png": "2f12b7b67096de6990f40ab425e1e7b69866148e21c110cfd7fbc6abba7cd88f",
-        "svg": "539f92a42f942b7561804678c8b01349298bf6c89af689b7453720263e5566ad"
+        "png": "66f2203e6a3ef9c053951f693a6b3e92aa06fec605da2dc16d96c0328075e84f",
+        "svg": "cc575960f66a0a5fb904093a64554d635e518fbb0732ebf500e39d4d63b4d88b"
       }
     },
     "07_feature_domains": {
-      "caption": "Observed telemetry feature distributions by capture. Boxes span quartiles; whiskers include the full minimum/maximum. Static memory clocks distinguish the development GPUs. Spark's unsupported memory-clock sensor remains missing, not zero.",
+      "caption": "Observed telemetry feature distributions by capture. Boxes span quartiles; whiskers include the full minimum/maximum. Static memory clocks distinguish the development GPUs. Spark's unsupported memory-clock sensor remains missing, not zero. These are input distributions, not feature importances or causal effects. No model weights are needed or inferred; no importance estimate is fabricated.",
       "files": {
-        "png": "b17d25557089c8b83010434d6080ad5ef14852e0e7e901b6f43a8c449beca2d1",
-        "svg": "2072511aceb6189095517ad0e29016c316e56ff1195179a62d23f49b43f64df9"
+        "png": "247e3a3140348ea65dfc30732908110f40d6519fe1f257e4d346f7e5fe68fd07",
+        "svg": "951497ea6b4060e6354303c685f21e6a7a58661f21949a498575b33086c3a9b3"
       }
     }
   },
@@ -184,21 +191,23 @@
     "data/prospective_h200_errors.csv": "0966c013109706d907ca1b6845b2a3339344f8c4bf34f5e7c23c680431262891"
   },
   "output_sha256": {
-    "results/research-2026-10-20/01_capture_coverage.png": "fa762769433eddecea571292a8a61f09012e07bdf4427679c17016a094171b7e",
-    "results/research-2026-10-20/01_capture_coverage.svg": "54329835829b44c9b39b70e0f88bb5daa3689f5a3bbfaf84a9d846727840ed31",
-    "results/research-2026-10-20/02_matched_timing.png": "951ec107ecdcace7d48583274a8e473f4299d5daf4354dffa2b7a45050b32157",
-    "results/research-2026-10-20/02_matched_timing.svg": "33318e3436aa52eccd24be5f4a77283c21ff7d8fbe30ce3de170c97361f4986b",
-    "results/research-2026-10-20/03_power_energy_tradeoffs.png": "e25e27af49259d96d04b94a72feefe5d1c0b834d8a6ea65bfc3aace9e57d7ed7",
-    "results/research-2026-10-20/03_power_energy_tradeoffs.svg": "19d414f17c75f9530d4f5936569e99adcd9b2c7b0d3eb0f95c757189d7240489",
-    "results/research-2026-10-20/04_model_selection.png": "ee9797c0e06bfed59bcf6ecb789b5e0e8479c82fb5fcb5761a252d2d2feb23f1",
-    "results/research-2026-10-20/04_model_selection.svg": "18963beda45c7b099783759c5ad2e379cf80b5ee881e5e2d2459e4a2e89d09a2",
-    "results/research-2026-10-20/05_prospective_h200.png": "b31e1a0f9f7a9dae2dc22f1388bdd583b9c8e47021b2325e99a9cf2832b63686",
-    "results/research-2026-10-20/05_prospective_h200.svg": "1a37fc1292124eb5ef600b0b176492de5a1f3357281fab024d619d86c1c3f7fa",
-    "results/research-2026-10-20/06_external_device_failure.png": "2f12b7b67096de6990f40ab425e1e7b69866148e21c110cfd7fbc6abba7cd88f",
-    "results/research-2026-10-20/06_external_device_failure.svg": "539f92a42f942b7561804678c8b01349298bf6c89af689b7453720263e5566ad",
-    "results/research-2026-10-20/07_feature_domains.png": "b17d25557089c8b83010434d6080ad5ef14852e0e7e901b6f43a8c449beca2d1",
-    "results/research-2026-10-20/07_feature_domains.svg": "2072511aceb6189095517ad0e29016c316e56ff1195179a62d23f49b43f64df9",
-    "results/research-2026-10-20/README.md": "8441d77deb64e789aa521947baaf9163f021834e59492cc38be39179d3fcff8f",
+    "results/research-2026-10-20/00_gemm_energy.png": "c66138bced29b999fe99474af2a0c5a189070576d3c547b529a7494a18cd25d4",
+    "results/research-2026-10-20/00_gemm_energy.svg": "ae8d1700454adfa12d0321e070ab897dc938de9c9c5b82439f8cb0d5cdf05ebb",
+    "results/research-2026-10-20/01_capture_coverage.png": "cfca2728996715901f2785cf105f0df4f3bb351af9601098f6c3aa1db5e35dd7",
+    "results/research-2026-10-20/01_capture_coverage.svg": "71756a3de8e3c2799ce95bcc2d54ac5042e52b475acb302ac3e584409a6906f4",
+    "results/research-2026-10-20/02_matched_timing.png": "9725fbd98a551c38bf7ebfc1f209a53d4d239ce5bed20d79c6f6f44409b62555",
+    "results/research-2026-10-20/02_matched_timing.svg": "7c1b739ef8b35c64e003d58b06811ecc195c5afa4ad456d6dd74c059bd16292a",
+    "results/research-2026-10-20/03_power_energy_tradeoffs.png": "5cdd365d015fef95b5af5fa20ab0544e2ad5faf2deaa43690ac43d796fee2d4b",
+    "results/research-2026-10-20/03_power_energy_tradeoffs.svg": "46d2810aedc48dfb799f6c66ac37d172f4d7a94e3c80f73c04874a5fb5ae0753",
+    "results/research-2026-10-20/04_model_selection.png": "f9b09d86bc4cf619cb57fb72873d5d100d815505d935c3b9095c1075a9cebf9c",
+    "results/research-2026-10-20/04_model_selection.svg": "8e9d7d0b8c7c7487846801906a43d32915c0d76bd79a247437caecfb18d665bb",
+    "results/research-2026-10-20/05_prospective_h200.png": "c6e3504c5bc2889ce945ea79f185b071306903dfcca654ba0390e82999714e7d",
+    "results/research-2026-10-20/05_prospective_h200.svg": "ed7a843bdc5c3a362809851aa578b7dd4045f77372e296fa43f60108d51e3f5a",
+    "results/research-2026-10-20/06_external_device_failure.png": "66f2203e6a3ef9c053951f693a6b3e92aa06fec605da2dc16d96c0328075e84f",
+    "results/research-2026-10-20/06_external_device_failure.svg": "cc575960f66a0a5fb904093a64554d635e518fbb0732ebf500e39d4d63b4d88b",
+    "results/research-2026-10-20/07_feature_domains.png": "247e3a3140348ea65dfc30732908110f40d6519fe1f257e4d346f7e5fe68fd07",
+    "results/research-2026-10-20/07_feature_domains.svg": "951497ea6b4060e6354303c685f21e6a7a58661f21949a498575b33086c3a9b3",
+    "results/research-2026-10-20/README.md": "c71a8bb4695210ed0670a7a1753747b0c175cdf311e3e55523e1c76a035cfaf7",
     "results/research-2026-10-20/data/capture_coverage.csv": "fbe34709d0117b8aff6acb798658a007dd6feea1a66b04ee3932df6ce6828e74",
     "results/research-2026-10-20/data/external_device_metrics.csv": "064d44633082939eecbc87d4c2e140c242bab44e441dfad3527d9d466f763ebc",
     "results/research-2026-10-20/data/feature_domain_summary.csv": "d90dbfe4543d343fc8b402701620a0bb1d9a87b8dc388b59fd8c9e64d66136c5",

@@ -1,6 +1,6 @@
 # Captured benchmark evidence
 
-Start with the [research findings](../docs/results.md) and [figure gallery](research-2026-10-20/README.md). The [October quality archive](quality-2026-10-20/README.md) contains H200, GH200, and GB10 measurements, frozen model selections, the later H200 evaluation, external-device errors, API checks, and SQL integrity records. All seven research figures have PNG/SVG exports, calculation CSVs, and input/output hashes. The A100 extension has queue receipts only. The earlier A100 timing capture is listed below.
+Start with the [research findings](../docs/results.md) and [figure gallery](research-2026-10-20/README.md). The [October quality archive](quality-2026-10-20/README.md) contains H200, GH200, and GB10 measurements, frozen model selections, the later H200 evaluation, external-device errors, API checks, and SQL integrity records. All eight research figures have PNG/SVG exports, calculation CSVs, and input/output hashes. The A100 extension has queue receipts only. The earlier A100 timing capture is listed below.
 
 - [`a100-2026-04-28/`](a100-2026-04-28/): original 12-scenario A100 capture recovered from the earlier local checkout. Four original files are copied without rewriting values or the manifest. The historical schema lacks the newer min/max summary columns; use `compare` to validate its raw timing consistency rather than the current strict artifact-schema command.
 - [`h100-2026-09-22/`](h100-2026-09-22/): baseline, three 74-scenario sweeps, 18 boundary checks, and two separate profiler captures.

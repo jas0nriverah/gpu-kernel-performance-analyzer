@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software or its GPU measurements, cite this repository and record the Git commit you used."
+type: software
+title: GPU Kernel Performance & Power Analyzer
+authors:
+  - given-names: Jason
+    family-names: Rivera-Hernandez
+repository-code: https://github.com/jas0nriverah/gpu-kernel-performance-analyzer
+license: MIT

@@ -2,17 +2,19 @@
 
 ## Research figures, model and SQL on CPU
 
-The [research report](results.md) describes the hypotheses, split policy, frozen selection and limits. Use Python 3.11 for the recorded scientific dependencies; the general package supports Python 3.10+.
+The [research findings](results.md) report the measured effects, split policy, frozen selections, and limits. Record the output of `git rev-parse HEAD` and the capture path when citing or reproducing a result. Use Python 3.11 for the recorded scientific dependencies; the general package supports Python 3.10+.
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[power,api]" -c requirements-research.txt
+python scripts/verify_research_artifacts.py
+python scripts/summarize_study.py
 python scripts/plot_research_results.py
 python scripts/reproduce_frozen_model.py --outdir outputs/model-replay
 ```
 
-The figure generator reads checked-in CSV/JSON only, verifies key counts and scores, and exports seven PNG/SVG pairs plus calculation CSVs. [The gallery manifest](../results/research-2026-10-20/figure-manifest.json) records each input/output SHA-256 and the plotting environment. Rendering bytes may vary with library/font versions; scientific calculations and input identity are checked separately.
+The figure generator reads checked-in CSV/JSON only, verifies key counts and scores, and exports eight PNG/SVG pairs plus calculation CSVs. [The gallery manifest](../results/research-2026-10-20/figure-manifest.json) records each input/output SHA-256 and the plotting environment. Run the hash check before regeneration to verify the published files. Regeneration writes to the gallery directory. Use a fresh checkout to keep the published figures available for comparison. Rendering bytes may vary across environments. CI rebuilds the figures with the recorded scientific dependencies and checks the exported calculation tables against the published CSVs.
 
 Model replay verifies the archived plan, selection, training-source and training-input hashes, relocates the two development inputs by content, and reconstructs the exact selected configuration. It saves a loadable registry, verifies save/reload parity, and checks every archived final prediction and metric for H200, GH200 and GB10 within 0.000001 W numerical tolerance. The recorded environment reproduced the original model's serialized SHA-256 and all 3,413 final predictions to within 6 × 10⁻¹⁴ W. Use the Linux CI environment for strict replay. Matching package versions alone does not guarantee matching results across platforms: Apple Silicon macOS replay differed by up to 0.192 W on the H200 capture. A failed replay exits nonzero; its output bundle is not verified. Keep the original predictions and tolerance unchanged.
 

@@ -4,6 +4,8 @@ A CUDA and Python toolkit for measuring how kernel optimizations change runtime 
 
 **On an NVIDIA H100, a shared-memory tiled matrix multiply delivered 1.51× the sustained throughput of the naive kernel while using 42.8% less estimated energy per launch.** Both kernels computed the same 2048 × 2048 FP32 product. Across H200, GH200, and GB10, tiling also improved both measures. [Kernel implementation](benchmarks/src/kernels/gemm_tiled.cu) · [Measurements by GPU](docs/results.md#matrix-multiply-throughput-and-energy)
 
+![Estimated energy per FP32 matrix multiply for naive and tiled kernels. Tiling used fewer joules per launch on H100, H200, GH200, and GB10.](results/research-2026-10-20/00_gemm_energy.png)
+
 ## Research findings
 
 | Question | What the measurements showed |
@@ -13,8 +15,6 @@ A CUDA and Python toolkit for measuring how kernel optimizations change runtime 
 | Does that model transfer to a new GPU? | Forest RMSE rose to **42.99 W on GH200** and **379.28 W on GB10**. The serving API checks the GPU name against the H100/H200 model profile. [Model card](docs/model-card.md) |
 
 The study includes 44,400 kernel timings on four GPUs and 120 sustained power windows across five captures. Timing comparisons describe the recorded hosts and toolchains. Energy estimates use the GPU power sensor and sustained launch rate. [Final findings](docs/results.md) · [Figure gallery and data](results/research-2026-10-20/README.md)
-
-![Power prediction on the later H200 session. Most predictions track measured power closely, but the forest underestimates power in one stencil trial.](results/research-2026-10-20/05_prospective_h200.png)
 
 ## Reproduce the headline numbers
 
@@ -52,6 +52,10 @@ python -m gpu_kernel_analyzer analyze full --run-dir outputs/run
 ```
 
 Open `outputs/run/REPORT.md` for the results. The [CPU fixture](docs/usage.md#cpu-fixture) exercises the same workflow with synthetic timings. The [usage guide](docs/usage.md) covers resuming a sweep, comparing runs, measuring power, and tuning block sizes.
+
+## Data and citation
+
+The [capture inventory](results/README.md) links to timing samples, power telemetry, model selections, and held-out predictions. Each [research figure](results/research-2026-10-20/README.md) includes a zoomable SVG and a calculation CSV. To cite a result, record the Git commit and the capture or table path alongside the [software citation](CITATION.cff).
 
 ## Development
 

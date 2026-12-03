@@ -60,6 +60,10 @@ jobs:
         run: python scripts/summarize_study.py
       - name: Install recorded scientific dependencies
         run: pip install -e ".[power]" -c requirements-research.txt
+      - name: Rebuild figures and compare published calculation tables
+        run: |
+          python scripts/plot_research_results.py
+          git diff --exit-code -- results/research-2026-10-20/data
       - name: Reproduce the selected model and archived final predictions
         env:
           OMP_NUM_THREADS: "1"

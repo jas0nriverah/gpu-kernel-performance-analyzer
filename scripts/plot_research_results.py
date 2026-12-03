@@ -15,7 +15,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,16 +62,14 @@ def data(name: str, frame: pd.DataFrame) -> None:
     frame.to_csv(OUT / "data" / (name + ".csv"), index=False)
 
 
-def save(fig, name: str, caption: str, footnote: str, bottom: float = 0.22, top: float = 0.82) -> None:
-    fig.text(0.015, 0.012, footnote, fontsize=8.3, color="#475569", va="bottom")
-    fig.subplots_adjust(bottom=bottom, top=top, wspace=0.34, hspace=0.6)
+def save(fig, name: str, caption: str, footnote: str) -> None:
     for extension in ["png", "svg"]:
         path = OUT / f"{name}.{extension}"
         fig.savefig(path, dpi=180, bbox_inches="tight", facecolor="white", metadata={"Date": None} if extension == "svg" else None)
         if extension == "svg":
             path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")
     plt.close(fig)
-    CAPTIONS[name] = caption
+    CAPTIONS[name] = f"{caption} {footnote}"
 
 
 def capture_paths() -> dict[str, Path]:
@@ -113,31 +110,26 @@ def coverage() -> None:
     frame = pd.DataFrame(rows)
     data("capture_coverage", frame)
     CHECKS["capture_counts"] = rows
-    fig, ax = plt.subplots(figsize=(10.6, 4.7))
-    x = np.arange(len(rows))
+    fig, ax = plt.subplots(figsize=(5.8, 5.7))
+    labels = ["H100", "H200", "GH200", "GB10", "H200 repeat"]
+    y = np.arange(len(rows))
     for offset, field, color, label in [
-        (-0.18, "raw_rows", "#cbd5e1", "All sensor rows"),
-        (0.18, "steady_rows", "#2563a6", "Retained steady rows"),
+        (-0.19, "raw_rows", "#75899b", "All readings"),
+        (0.19, "steady_rows", "#175d8d", "Steady readings"),
     ]:
-        bars = ax.bar(x + offset, frame[field], width=0.34, color=color, label=label)
-        ax.bar_label(bars, padding=3, fontsize=9)
-    ax.set_xticks(
-        x,
-        [f"{row['capture']}\n{row['role']}" for row in rows],
-        fontsize=9,
-    )
-    ax.set_ylabel("Telemetry observations (rows)")
-    ax.set_ylim(0, max(frame["raw_rows"]) * 1.2)
-    ax.legend(frameon=False, ncol=2)
-    fig.suptitle("Five measured captures; two development devices", x=0.015, ha="left", fontsize=16, weight="bold")
-    ax.set_title(
-        "Every capture: 8 configurations × 3 randomized trials = 24 verified workload windows", loc="left", fontsize=10
-    )
+        bars = ax.barh(y + offset, frame[field], height=0.34, color=color, label=label)
+        ax.bar_label(bars, fmt="{:,.0f}", padding=4)
+    ax.set_yticks(y, labels)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 2800)
+    ax.set_xlabel("Telemetry readings")
+    fig.legend(loc="outside lower center", ncol=2)
+    fig.suptitle("Power telemetry by capture")
     save(
         fig,
         "01_capture_coverage",
         "Captured observations and retained steady rows, with development and external/prospective roles explicitly separated. Each capture contains 24 verified workload windows across three trials.",
-        "Rows are temporally correlated; observation counts are not independent experimental replicates. A100 collection remains queued and is excluded.",
+        "H100 and the first H200 session supplied development data. The H200 repeat tested a later session. GH200 and GB10 tested device transfer. Adjacent readings are correlated.",
     )
 
 
@@ -168,7 +160,7 @@ def timing() -> None:
     data("matched_timing_ranges", grouped)
     CHECKS["timing_ratio_full_range"] = [float(all_rows["ratio"].min()), float(all_rows["ratio"].max())]
     CHECKS["matched_timing_scenarios_per_device_trial"] = 74
-    fig, axes = plt.subplots(3, 1, figsize=(10, 12))
+    fig, axes = plt.subplots(3, 1, figsize=(5.8, 12.2))
     for ax, device in zip(axes, ["H200", "GH200", "Spark GB10"], strict=True):
         frame = grouped[grouped["device"] == device]
         for index, workload in enumerate(WORKLOADS):
@@ -177,7 +169,7 @@ def timing() -> None:
             ax.axhspan(index - 0.45, index + 0.45, color="#f1f5f9", zorder=0)
             ax.hlines(positions, (group["min"] - 1) * 100, (group["max"] - 1) * 100,
                       colors=COLORS[device], alpha=0.65, lw=1.5)
-            ax.scatter((group["median"] - 1) * 100, positions, color=COLORS[device], s=24, zorder=3)
+            ax.scatter((group["median"] - 1) * 100, positions, color=COLORS[device], s=14, zorder=3)
         low = min(0, float((frame["min"].min() - 1) * 100))
         high = max(0, float((frame["max"].max() - 1) * 100))
         padding = max((high - low) * 0.08, 1)
@@ -190,19 +182,15 @@ def timing() -> None:
         ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:+g}%" if value else "0%"))
         ax.tick_params(axis="x", labelsize=11)
         ax.tick_params(axis="y", length=0)
-        ax.set_xlabel("Runtime change vs H100 · negative = faster", fontsize=11)
+        ax.set_xlabel("Runtime change from H100 (%)")
         ax.grid(axis="x", alpha=0.2)
         ax.set_axisbelow(True)
-    fig.suptitle("Kernel runtime compared with H100", x=0.015, y=0.98,
-                 ha="left", fontsize=19, weight="bold")
-    fig.text(0.015, 0.945, "74 scenarios per GPU · dots: median · lines: range across 3 trials", fontsize=12)
+    fig.suptitle("Runtime change from H100\nDots show medians, lines show trial ranges", fontsize=15)
     save(
         fig,
         "02_matched_timing",
         "Runtime change = (GPU runtime / H100 runtime − 1) × 100%. Each dot is one matched scenario's median across three trial pairs; lines span the three values. All 74 scenarios per GPU are shown. Each panel uses its own linear range; 0% is H100 parity.",
         "Independent x-axis ranges. Trial ranges are not confidence intervals. Hosts, toolkits and capture dates differ.",
-        bottom=0.07,
-        top=0.90,
     )
 
 
@@ -226,7 +214,34 @@ def power() -> None:
             ["_".join(c).rstrip("_") if isinstance(c, tuple) else c for c in grouped.reset_index().columns], axis=1
         ),
     )
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.8))
+    gemm = trials.loc[
+        trials["kernel"].isin(["gemm_naive", "gemm_tiled"]) & (trials["problem_size"] == 2048)
+    ]
+    energy = gemm.pivot_table(index="device", columns="kernel", values="estimated_j_per_launch", aggfunc="mean")
+    energy = energy.loc[["H100", "H200", "GH200", "Spark GB10"]]
+    fig, ax = plt.subplots(figsize=(5.5, 4.3))
+    y = np.arange(len(energy))
+    for offset, kernel, color, label in [
+        (-0.20, "gemm_naive", "#75899b", "Naive"),
+        (0.20, "gemm_tiled", "#146b77", "Tiled"),
+    ]:
+        bars = ax.barh(y + offset, energy[kernel], height=0.35, color=color, label=label)
+        ax.bar_label(bars, fmt="%.3f", padding=4)
+    ax.set_yticks(y, ["H100", "H200", "GH200", "GB10"])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.8)
+    ax.set_xlabel("Estimated joules per launch")
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
+    fig.suptitle("Energy per matrix multiply")
+    ax.set_title("2048 × 2048 FP32 · mean of three trials", fontsize=12)
+    fig.legend(loc="outside lower center", ncol=2)
+    save(
+        fig, "00_gemm_energy",
+        "Tiling reduced estimated energy per FP32 matrix multiply on all four GPUs. Bars show the mean of three sustained trials per kernel and device.",
+        "Energy per launch divides steady sensor watts by sustained launches per second. GB10 reports GPU-only power.",
+    )
+
+    fig, axes = plt.subplots(2, 1, figsize=(5.8, 9.8))
     markers = {"H100": "o", "H200": "s", "GH200": "^", "Spark GB10": "D"}
     for (device, workload, _, _), row in grouped.iterrows():
         x = row[("sustained_ms_per_launch", "median")]
@@ -253,29 +268,15 @@ def power() -> None:
     axes[1].set_ylabel("Measured GPU sensor power (W)")
     axes[0].set_title("Energy–runtime tradeoff")
     axes[1].set_title("Power–runtime tradeoff")
-    fig.legend(
-        handles=[Line2D([], [], color=WC[w], marker="o", linestyle="", label=SHORT[w]) for w in WORKLOADS],
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.09),
-        ncol=6,
-        frameon=False,
-        fontsize=8,
-    )
-    fig.legend(
-        handles=[Line2D([], [], color="#475569", marker=m, linestyle="", label=d) for d, m in markers.items()],
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.145),
-        ncol=4,
-        frameon=False,
-        fontsize=9,
-    )
-    fig.suptitle("Eight sustained configurations on four devices", x=0.015, ha="left", fontsize=16, weight="bold")
+    device_key = [Line2D([], [], color="#344758", marker=m, linestyle="", label=d) for d, m in markers.items()]
+    workload_key = [Line2D([], [], color=WC[w], lw=4, label=SHORT[w]) for w in WORKLOADS]
+    fig.legend(handles=device_key + workload_key, loc="outside lower center", ncol=3, columnspacing=0.8)
+    fig.suptitle("Energy and power across workloads")
     save(
         fig,
         "03_power_energy_tradeoffs",
         "Each point represents a device/configuration; points and ranges are the median and full range of three trial summaries. Estimated joules per launch equal steady mean sensor watts divided by whole-window launch rate. Runtime includes host launch and synchronization overhead.",
         "Spark sensor measures GPU-only power; discrete-device captures use GPU-board telemetry. Neither is whole-system power. Ranges are not confidence intervals.",
-        bottom=0.32,
     )
 
 
@@ -306,12 +307,12 @@ def selection() -> None:
                 .replace("linear", "Linear")
             )
             names[candidate] = name
-    fig, axes = plt.subplots(1, 2, figsize=(14.6, 7))
+    fig, axes = plt.subplots(2, 1, figsize=(5.8, 12.6))
     summary = []
     for ax, split, title, winner in zip(
         axes,
         ["device", "whole_trial_diagnostic"],
-        ["Cross-device objective · 2 device folds", "Known-device objective · 6 whole-trial folds"],
+        ["Hold out a device (2 folds)", "Hold out a trial on a known GPU (6 folds)"],
         ["training_workload_mean", "rf_unbounded_full"],
         strict=True,
     ):
@@ -333,10 +334,10 @@ def selection() -> None:
                     "selected": candidate == winner,
                 }
             )
-        ax.set_yticks(range(len(order)), [names[name] for name in order], fontsize=8.3)
+        ax.set_yticks(range(len(order)), [names[name] for name in order])
         ax.invert_yaxis()
-        ax.set_xlabel("Validation RMSE (W); lower is better")
-        ax.set_title(title, fontsize=10, weight="bold")
+        ax.set_xlabel("Validation RMSE (W)")
+        ax.set_title(title)
         ax.grid(axis="x", alpha=0.2)
     data("model_selection_summary", pd.DataFrame(summary))
     CHECKS["cross_device_winner_mean_rmse_w"] = float(
@@ -345,13 +346,11 @@ def selection() -> None:
     CHECKS["known_device_winner_mean_rmse_w"] = float(
         frame.query("split=='whole_trial_diagnostic' and candidate=='rf_unbounded_full'")["rmse_w"].mean()
     )
-    fig.suptitle(
-        "Different validation objectives select different models", x=0.015, ha="left", fontsize=16, weight="bold"
-    )
+    fig.suptitle("Validation error by model\nBars show means, dots show folds", fontsize=15)
     save(
         fig,
         "04_model_selection",
-        "Bars are unweighted mean fold RMSE; dots show every held-out fold. A workload mean wins the two-device objective. A forest wins the separate known-device objective. Both selections were frozen before their subsequent external/prospective tests.",
+        "Bars are unweighted mean fold RMSE; dots show every held-out fold. RF denotes random forest and GB denotes gradient boosting. A workload mean wins the two-device objective. A forest wins the separate known-device objective. Both selections were frozen before their subsequent external/prospective tests.",
         "These are development/selection scores, not final-test accuracy. Axes have separate ranges; whole-trial validation retains other trials from the same GPU.",
     )
 
@@ -373,7 +372,7 @@ def prospective() -> None:
         "max_absolute_error_w": float(np.max(np.abs(predicted - actual))),
     }
     data("prospective_h200_errors", frame)
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.5))
+    fig, axes = plt.subplots(3, 1, figsize=(5.8, 12))
     for workload in WORKLOADS:
         rows = frame[frame["workload_type"] == workload]
         axes[0].scatter(
@@ -391,11 +390,11 @@ def prospective() -> None:
         ylim=(low, high),
         xlabel="Observed sensor power (W)",
         ylabel="Predicted sensor power (W)",
-        title="Calibration · all 1,153 rows",
+        title="Measured and predicted power",
     )
     axes[1].hist(frame["signed_error_w"], bins=55, color="#2563a6")
     axes[1].axvline(0, color="#475569", linestyle="--", lw=1)
-    axes[1].set(xlabel="Prediction − observation (W)", ylabel="Rows", title=f"Full residual tail · {tail} errors >25 W")
+    axes[1].set(xlabel="Prediction − observation (W)", ylabel="Rows", title=f"{tail} absolute errors exceeded 25 W")
     axes[1].set_yscale("log")
     axes[1].set_ylabel("Rows (log scale)")
     groups = [frame.loc[frame["workload_type"] == w, "signed_error_w"] for w in WORKLOADS]
@@ -411,22 +410,9 @@ def prospective() -> None:
         box.set_facecolor(WC[workload])
         box.set_alpha(0.6)
     axes[2].axvline(0, color="#475569", linestyle="--", lw=1)
-    axes[2].set(xlabel="Prediction − observation (W)", title="Per-workload errors · full min/max")
-    fig.legend(
-        handles=[Patch(facecolor=WC[w], label=SHORT[w]) for w in WORKLOADS],
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.08),
-        ncol=6,
-        frameon=False,
-        fontsize=8,
-    )
-    fig.suptitle(
-        f"Prospective H200 session: {rmse:.2f} W RMSE, with an exposed error tail",
-        x=0.015,
-        ha="left",
-        fontsize=16,
-        weight="bold",
-    )
+    axes[2].set(xlabel="Prediction − observation (W)", title="Error distribution by workload")
+    axes[0].legend(ncol=2, fontsize=11, loc="upper left", handletextpad=0.2, columnspacing=0.7)
+    fig.suptitle(f"Later H200 session ({rmse:.2f} W RMSE)")
     save(
         fig,
         "05_prospective_h200",
@@ -436,12 +422,12 @@ def prospective() -> None:
 
 
 def external() -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.9))
+    fig, axes = plt.subplots(2, 1, figsize=(5.8, 7.5))
     rows = []
     for ax, device, title in zip(
         axes,
         ["gh200", "spark"],
-        ["GH200 · discrete GPU-board sensor", "Spark GB10 · integrated GPU-only sensor"],
+        ["GH200 board sensor", "GB10 integrated GPU sensor"],
         strict=True,
     ):
         fixed, forest, historical = [
@@ -474,22 +460,16 @@ def external() -> None:
         np.testing.assert_allclose(baseline_rmse, fixed["scores"]["pooled_training_mean"]["rmse_w"], rtol=1e-12)
         values = [metrics["rmse_w"] for _, metrics in models]
         bars = ax.barh(range(4), values, color=["#058b72", "#2563a6", "#8661ac", "#94a3b8"])
-        ax.bar_label(bars, fmt="%.2f", padding=4, fontsize=9)
-        ax.set_yticks(range(4), [name for name, _ in models], fontsize=9)
+        ax.bar_label(bars, fmt="%.2f", padding=4)
+        ax.set_yticks(range(4), ["Workload mean", "Random forest", "H100 linear model", "Global mean"])
         ax.invert_yaxis()
-        ax.set_xlim(0, max(values) * 1.23)
-        ax.set(xlabel="External capture RMSE (W); lower is better", title=title)
+        ax.set_xlim(0, max(values) * 1.35)
+        ax.set(xlabel="External capture RMSE (W)", title=title)
         ax.grid(axis="x", alpha=0.2)
         for name, metrics in models:
             rows.append({"device": device, "model": name, "test_rows": fixed["test_rows"], **metrics})
     data("external_device_metrics", pd.DataFrame(rows))
-    fig.suptitle(
-        "External-device failures remain visible; the frozen winner stays fixed",
-        x=0.015,
-        ha="left",
-        fontsize=16,
-        weight="bold",
-    )
+    fig.suptitle("Power prediction on unseen GPUs")
     save(
         fig,
         "06_external_device_failure",
@@ -506,7 +486,7 @@ def domains() -> None:
         ("graphics_clock_mhz", "Graphics clock (MHz)"),
         ("memory_clock_mhz", "Memory clock (MHz)"),
     ]
-    fig, axes = plt.subplots(2, 2, figsize=(12, 7.6))
+    fig, axes = plt.subplots(4, 1, figsize=(5.8, 13))
     rows = []
     for ax, (feature, label) in zip(axes.flat, features, strict=True):
         for position, (device, frame) in enumerate(frames.items(), 1):
@@ -540,16 +520,13 @@ def domains() -> None:
                 )
         ax.set_xticks(
             range(1, 6),
-            ["H100\ndev", "H200\ndev", "GH200\nexternal", "Spark\nexternal", "H200\nnew session"],
-            fontsize=8,
+            ["H100", "H200", "GH200", "GB10", "H200\nrepeat"],
         )
-        ax.set_ylabel(label)
+        ax.set_title(label)
         ax.set_xlim(0.5, 5.5)
         ax.grid(axis="y", alpha=0.2)
     data("feature_domain_summary", pd.DataFrame(rows))
-    fig.suptitle(
-        "Feature domains differ across development and test captures", x=0.015, ha="left", fontsize=16, weight="bold"
-    )
+    fig.suptitle("Telemetry ranges by capture")
     save(
         fig,
         "07_feature_domains",
@@ -564,7 +541,16 @@ def main() -> None:
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
-            "font.size": 10,
+            "font.size": 13,
+            "legend.fontsize": 12,
+            "legend.frameon": False,
+            "figure.titlesize": 17,
+            "figure.titleweight": "bold",
+            "axes.titlesize": 14,
+            "figure.constrained_layout.use": True,
+            "figure.constrained_layout.h_pad": 0.12,
+            "text.color": "#172b3a",
+            "axes.labelcolor": "#172b3a",
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.titlepad": 12,
@@ -605,12 +591,13 @@ def main() -> None:
     lines = [
         "# Research figures — measured evidence and model limits",
         "",
-        "Rebuild from repository inputs with `.venv/bin/python scripts/plot_research_results.py`. No files under `outputs/`, executable model bundles, model fitting, or network data are used. Matplotlib renders PNG and editable SVG with the Agg backend. The immutable quality evidence remains unchanged.",
+        "Each figure links to its SVG, PNG, and calculation data. To reproduce the gallery, install the [research environment](../../docs/reproducibility.md) and run `python scripts/plot_research_results.py` from the repository root.",
         "",
-        "`figure-manifest.json` records generator/environment versions, every input SHA-256, calculation checks, figure hashes and exported plot-data hashes. CSV files under `data/` expose the calculations. Regeneration may change SVG metadata timestamps; input/calculation reproducibility is distinct from byte-identical rendering.",
+        "The [figure manifest](figure-manifest.json) records the generator, environment, calculation checks, and SHA-256 hashes of the inputs and exports.",
         "",
     ]
     gallery_titles = {
+        "00_gemm_energy": "Matrix multiply energy",
         "01_capture_coverage": "Capture coverage",
         "02_matched_timing": "Matched timing scenarios",
         "03_power_energy_tradeoffs": "Power and energy tradeoffs",
@@ -619,21 +606,31 @@ def main() -> None:
         "06_external_device_failure": "External-device results",
         "07_feature_domains": "Feature domains",
     }
-    for name, caption in CAPTIONS.items():
+    table_files = {
+        "00_gemm_energy": "power_tradeoff_trials",
+        "01_capture_coverage": "capture_coverage",
+        "02_matched_timing": "matched_timing_ranges",
+        "03_power_energy_tradeoffs": "power_tradeoff_ranges",
+        "04_model_selection": "model_selection_summary",
+        "05_prospective_h200": "prospective_h200_errors",
+        "06_external_device_failure": "external_device_metrics",
+        "07_feature_domains": "feature_domain_summary",
+    }
+    for name, caption in sorted(CAPTIONS.items()):
         lines += [
             f"## {gallery_titles[name]}",
             "",
-            f"![{name}]({name}.png)",
+            f"![{gallery_titles[name]}]({name}.png)",
             "",
             caption,
             "",
-            f"[SVG]({name}.svg) · [PNG]({name}.png)",
+            f"[Zoomable SVG]({name}.svg) · [PNG]({name}.png) · [Calculation data (CSV)](data/{table_files[name]}.csv)",
             "",
         ]
     lines += [
         "## Interpretation limits",
         "",
-        "Device timing comparisons differ in architecture, host CPU, compiler/toolkit and capture date. Trial ranges and correlated rows are not confidence intervals or independent sample counts. Estimated energy combines steady sensor mean power with whole-window launch rate; it is not isolated per-kernel energy. Spark's sensor is GPU-only and excludes CPU/whole-system power. Development selection, known-device prospective validation and untouched external-device challenges answer different questions. Failures and full residual tails are retained. A100 is queued and contributes no completed observation to these figures. Fitted-model feature importance is omitted because no independently archived importance vector is available and weights are deliberately not required for reproduction.",
+        "Device timing comparisons differ in architecture, host CPU, compiler/toolkit and capture date. Trial ranges and correlated rows are not confidence intervals or independent sample counts. Estimated energy combines steady sensor mean power with whole-window launch rate; it is not isolated per-kernel energy. Spark's sensor is GPU-only and excludes CPU/whole-system power. Development selection, known-device prospective validation and untouched external-device challenges answer different questions. Failures and full residual tails are retained. The archived A100 queue receipts contribute no observations to these figures. Fitted-model feature importance is omitted because no independently archived importance vector is available and weights are deliberately not required for reproduction.",
         "",
     ]
     (OUT / "README.md").write_text("\n".join(lines))
